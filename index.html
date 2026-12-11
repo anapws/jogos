@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caça-sinônimos</title>
+<meta name="claude:search" content="Jogo de vocabulário em português. O jogador recebe uma palavra aleatória, digita todos os sinônimos que lembrar, e depois vê a pontuação e o gabarito com os sinônimos que faltaram. Visual colorido com bordas grossas e sombras chapadas. Parecido com jogos de palavras e quizzes de vocabulário.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plano: jogo de mesa digital. Bordas grossas em tinta roxa, sombras chapadas, cores vivas por rodada. */
+:root{
+  --ink:#24104f; --bg:#efe7ff; --paper:#ffffff;
+  --pink:#ff4f9a; --yellow:#ffd23f; --teal:#14c8ab; --blue:#3a86ff; --orange:#ff8a3d;
+  --display:'Baloo 2','Trebuchet MS',system-ui,sans-serif;
+  --body:'Nunito','Segoe UI',system-ui,sans-serif;
+  --round-color:var(--pink);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:700;font-size:17px;line-height:1.4;min-height:100%;overflow-x:hidden;
+  background-image:radial-gradient(var(--ink) 1.2px,transparent 1.4px);background-size:26px 26px;background-position:0 0;
+  background-color:var(--bg)}
+body::before{content:"";position:fixed;inset:0;background:var(--bg);opacity:.9;z-index:-1}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.logo{font-family:var(--display);font-weight:800;font-size:clamp(28px,6vw,40px);line-height:1;margin:0;display:flex;gap:2px;flex-wrap:wrap}
+.logo span{display:inline-block;padding:4px 9px 0;border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);transform:rotate(var(--r,0deg))}
+.logo .a{background:var(--yellow);--r:-3deg}.logo .b{background:var(--teal);--r:2deg;margin-left:6px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);padding:4px 14px 6px;min-width:92px;text-align:center}
+.stat small{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.stat b{font-family:var(--display);font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+</style>
+<main class="wrap">
+  <header class="top">
+    <h1 class="logo" aria-label="Caça-sinônimos"><span class="a">Caça</span><span class="b">sinônimos</span></h1>
+    <div class="stats">
+      <div class="stat"><small>Rodada</small><b id="stRound">0</b></div>
+      <div class="stat"><small>Pontos</small><b id="stTotal">0</b></div>
+      <div class="stat"><small>Recorde</small><b id="stBest">0</b></div>
+    </div>
+  </header>
+
+<style>
+.card{background:var(--paper);border:4px solid var(--ink);border-radius:22px;box-shadow:7px 7px 0 var(--ink);overflow:hidden}
+.hero{background:var(--round-color);padding:22px 22px 26px;position:relative;border-bottom:4px solid var(--ink);transition:background .3s}
+.hero p{margin:0;font-size:15px}
+.kind{display:inline-block;background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:1px 12px;font-size:14px;margin-bottom:6px}
+.word{font-family:var(--display);font-weight:800;font-size:clamp(46px,13vw,92px);line-height:1;margin:2px 0 8px;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:5px 5px 0 var(--ink);word-break:break-word}
+.word.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.rules{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.rules b{font-family:var(--display);font-size:18px}
+.body{padding:20px 22px 24px;display:flex;flex-direction:column;gap:16px}
+</style>
+  <section class="card" id="game" aria-live="polite">
+    <div class="hero" id="hero">
+      <span class="kind" id="kind">adjetivo</span>
+      <h2 class="word" id="word">carregando</h2>
+      <div class="rules" id="rules"></div>
+    </div>
+
+<style>
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.slot{min-height:46px;border:3px dashed #b9a7e6;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 10px;color:#b9a7e6;font-size:14px}
+.slot.full{border:3px solid var(--ink);background:var(--yellow);color:var(--ink);box-shadow:3px 3px 0 var(--ink);font-size:17px;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.slot.full:nth-child(3n+2){background:#aef0e4}.slot.full:nth-child(3n+3){background:#ffc2dd}
+.slot button{border:0;background:none;cursor:pointer;font-size:20px;line-height:1;padding:2px 6px;border-radius:8px}
+.slot button:hover{background:rgba(36,16,79,.15)}
+.entry{display:flex;gap:10px;flex-wrap:wrap}
+.entry input{flex:1 1 220px;min-width:0;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;font-size:19px;background:#fbf8ff;box-shadow:inset 3px 3px 0 #e1d6ff}
+.entry input::placeholder{color:#9a88c7}
+.meter{height:16px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+.meterrow{display:flex;align-items:center;gap:12px}.meterrow .meter{flex:1}.meterrow span{font-variant-numeric:tabular-nums;font-family:var(--display);font-size:18px;white-space:nowrap}
+.btn{border:3px solid var(--ink);border-radius:14px;padding:10px 20px;font-family:var(--display);font-weight:800;font-size:19px;cursor:pointer;background:var(--blue);color:#fff;box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn.add{background:var(--teal);color:var(--ink)}
+.btn.go{background:var(--pink)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:4px 4px 0 var(--ink)}
+.left{display:flex;gap:12px;flex-wrap:wrap}
+.actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.hint{font-size:15px;opacity:.8;margin:0}
+</style>
+    <div class="body" id="play">
+      <div class="entry">
+        <input id="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite um sinônimo e tecle Enter" aria-label="Digite um sinônimo">
+        <button class="btn add" id="btnAdd" type="button">Adicionar</button>
+      </div>
+      <div class="meterrow"><div class="meter" aria-hidden="true"><i id="bar"></i></div><span id="count">0/0</span></div>
+      <div class="slots" id="slots"></div>
+      <p class="hint">Dica: separe vários por vírgula. Expressões como "dar início" valem. Sinônimos menos óbvios rendem mais pontos. Não gostou da palavra? Troque antes de enviar o primeiro sinônimo.</p>
+      <div class="actions">
+        <div class="left">
+          <button class="btn ghost" id="btnSwap" type="button" title="Disponível enquanto você não tiver enviado nenhum sinônimo">Trocar palavra</button>
+          <button class="btn ghost" id="btnClear" type="button">Limpar tudo</button>
+        </div>
+        <button class="btn go" id="btnFinish" type="button">Conferir respostas</button>
+      </div>
+    </div>
+
+<style>
+.result{display:none;padding:20px 22px 26px;flex-direction:column;gap:18px}
+.score{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.big{font-family:var(--display);font-weight:800;font-size:clamp(54px,14vw,84px);line-height:1;background:var(--yellow);border:4px solid var(--ink);border-radius:20px;padding:6px 20px 0;box-shadow:5px 5px 0 var(--ink);font-variant-numeric:tabular-nums;transform:rotate(-2deg)}
+.verdict h3{font-family:var(--display);font-size:clamp(24px,5vw,32px);margin:0;line-height:1.1}
+.verdict p{margin:2px 0 0}
+.stars{font-size:28px;letter-spacing:4px;line-height:1}
+.group h4{font-family:var(--display);font-size:20px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.group h4 small{font-family:var(--body);font-size:14px;opacity:.75;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{border:3px solid var(--ink);border-radius:999px;padding:4px 14px 5px;box-shadow:3px 3px 0 var(--ink);animation:pop .4s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:var(--d,0s)}
+.chip em{font-style:normal;font-family:var(--display);font-size:14px;margin-left:8px;padding:0 7px;border-radius:999px;background:var(--ink);color:#fff}
+.chip.hit{background:#aef0e4}
+.chip.miss{background:#ffe08a}
+.chip.out{background:#f1ecfb;border-style:dashed;box-shadow:none}
+.empty{opacity:.7;margin:0}
+.next{display:flex;gap:12px;flex-wrap:wrap}
+</style>
+    <div class="result" id="result">
+      <div class="score">
+        <div class="big" id="roundScore">0</div>
+        <div class="verdict"><div class="stars" id="stars" aria-hidden="true"></div><h3 id="verdict"></h3><p id="detail"></p></div>
+      </div>
+      <div class="group"><h4>Você acertou <small id="hitInfo"></small></h4><div class="chips" id="hits"></div></div>
+      <div class="group"><h4>Faltaram <small>do nosso gabarito</small></h4><div class="chips" id="missed"></div></div>
+      <div class="group" id="outGroup"><h4>Fora do gabarito <small>pode ser válido, mas não consta no banco</small></h4><div class="chips" id="outs"></div></div>
+      <div class="next"><button class="btn go" id="btnNext" type="button">Nova palavra</button></div>
+    </div>
+  </section>
+  <p class="hint" style="text-align:center">Banco com <span id="bankCount">120</span> palavras e seus sinônimos mais usados no português.</p>
+</main>
+
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5;max-width:90vw;text-align:center"></div>
+<canvas id="fx" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4"></canvas>
+
+<script>
+/* Banco próprio: [palavra, classe, sinônimos do mais comum ao menos comum]. */
+const BANK=[
+["feliz","adjetivo",["contente","alegre","satisfeito","radiante","animado","risonho","jubiloso","venturoso"]],
+["triste","adjetivo",["abatido","melancólico","infeliz","desolado","deprimido","aflito","pesaroso","desanimado"]],
+["bonito","adjetivo",["belo","lindo","formoso","elegante","atraente","charmoso","encantador","esplêndido"]],
+["grande","adjetivo",["enorme","imenso","gigante","vasto","amplo","extenso","gigantesco","colossal"]],
+["pequeno","adjetivo",["mínimo","diminuto","reduzido","miúdo","minúsculo","ínfimo"]],
+["rápido","adjetivo",["veloz","ligeiro","ágil","acelerado","apressado","célere"]],
+["lento","adjetivo",["vagaroso","demorado","devagar","moroso","pausado","tardio"]],
+["inteligente","adjetivo",["esperto","sábio","astuto","sagaz","brilhante","perspicaz","engenhoso","esclarecido"]],
+["difícil","adjetivo",["complicado","árduo","complexo","trabalhoso","penoso","espinhoso","custoso"]],
+["fácil","adjetivo",["simples","descomplicado","acessível","elementar","cômodo","singelo"]],
+["medo","substantivo",["pavor","temor","receio","susto","terror","pânico","horror","apreensão"]],
+["raiva","substantivo",["ódio","ira","fúria","zanga","irritação","cólera","rancor","indignação"]],
+["amigo","substantivo",["companheiro","colega","camarada","parceiro","confidente","aliado"]],
+["casa","substantivo",["lar","moradia","residência","habitação","morada","domicílio","vivenda"]],
+["trabalho","substantivo",["serviço","emprego","tarefa","ocupação","labor","ofício","atividade","função"]],
+["falar","verbo",["dizer","conversar","comentar","declarar","expressar","proferir","discursar","verbalizar"]],
+["andar","verbo",["caminhar","passear","percorrer","marchar","transitar","perambular"]],
+["olhar","verbo",["observar","fitar","encarar","mirar","contemplar","espiar","avistar"]],
+["começar","verbo",["iniciar","principiar","dar início","estrear","inaugurar","deflagrar"]],
+["terminar","verbo",["acabar","concluir","finalizar","encerrar","completar","findar","ultimar"]],
+["rico","adjetivo",["abastado","endinheirado","próspero","afortunado","milionário","opulento","bem de vida"]],
+["pobre","adjetivo",["carente","necessitado","humilde","miserável","indigente","desfavorecido"]],
+["corajoso","adjetivo",["valente","bravo","destemido","audaz","ousado","intrépido","heroico","arrojado"]],
+["preguiçoso","adjetivo",["indolente","ocioso","vadio","molengão","acomodado","desleixado"]],
+["cansado","adjetivo",["exausto","esgotado","fatigado","estafado","extenuado","moído","esfalfado","alquebrado"]],
+["barulho","substantivo",["ruído","zoeira","algazarra","estrondo","burburinho","alarido","balbúrdia","rebuliço"]],
+["caminho","substantivo",["estrada","trilha","trajeto","rota","percurso","via","senda"]],
+["pedaço","substantivo",["parte","fatia","porção","fração","fragmento","naco","bocado","retalho"]],
+["mentira","substantivo",["falsidade","invenção","farsa","balela","lorota","embuste","patranha"]],
+["coragem","substantivo",["bravura","valentia","ousadia","audácia","ânimo","destemor","determinação","intrepidez"]],
+["bagunça","substantivo",["desordem","confusão","baderna","caos","desorganização","tumulto","anarquia"]],
+["dinheiro","substantivo",["grana","verba","capital","recursos","numerário","bufunfa"]],
+["covarde","adjetivo",["medroso","frouxo","temeroso","acovardado","poltrão","pusilânime"]],
+["engraçado","adjetivo",["divertido","cômico","hilário","gozado","risível","jocoso","espirituoso","humorístico"]],
+["estranho","adjetivo",["esquisito","bizarro","curioso","peculiar","singular","anormal","excêntrico","insólito"]],
+["importante","adjetivo",["essencial","fundamental","relevante","vital","crucial","significativo","primordial","imprescindível"]],
+["começo","substantivo",["início","princípio","origem","estreia","abertura","gênese"]],
+["fim","substantivo",["final","término","conclusão","desfecho","encerramento","termo","desenlace","epílogo"]],
+["sumir","verbo",["desaparecer","evaporar","desvanecer","esvanecer","dissipar"]],
+["pensar","verbo",["refletir","raciocinar","imaginar","meditar","cogitar","julgar","ponderar","supor"]],
+["ajudar","verbo",["auxiliar","apoiar","socorrer","colaborar","cooperar","assistir","amparar","favorecer"]],
+["brigar","verbo",["discutir","lutar","disputar","pelejar","batalhar","altercar","digladiar"]],
+["escuro","adjetivo",["sombrio","negro","obscuro","tenebroso","fosco","lúgubre"]],
+["velho","adjetivo",["antigo","idoso","ancião","antiquado","ultrapassado","arcaico","envelhecido","vetusto"]],
+["novo","adjetivo",["recente","moderno","jovem","atual","inédito","original"]],
+["alegria","substantivo",["felicidade","contentamento","júbilo","prazer","satisfação","euforia","entusiasmo","regozijo"]],
+["vergonha","substantivo",["timidez","constrangimento","embaraço","pudor","humilhação","acanhamento"]],
+["sozinho","adjetivo",["só","solitário","isolado","desacompanhado","abandonado","desamparado"]],
+["comida","substantivo",["alimento","refeição","prato","sustento","rango","iguaria","repasto","mantimento"]],
+["dormir","verbo",["descansar","repousar","cochilar","adormecer","pegar no sono","dormitar"]],
+["correr","verbo",["disparar","galopar","acelerar","apressar-se","voar"]],
+["rua","substantivo",["avenida","via","travessa","alameda","logradouro"]],
+["gordo","adjetivo",["obeso","gorducho","rechonchudo","robusto","corpulento","roliço","avantajado"]],
+["magro","adjetivo",["fino","esguio","delgado","esbelto","franzino","raquítico","esquelético","seco"]],
+["surpresa","substantivo",["espanto","susto","assombro","admiração","pasmo","estupefação"]],
+["sujeira","substantivo",["lixo","porcaria","imundície","sujidade","nojeira"]],
+["forte","adjetivo",["robusto","vigoroso","potente","resistente","poderoso","musculoso","firme","rijo"]],
+["fraco","adjetivo",["frágil","debilitado","enfraquecido","lânguido","impotente"]],
+["calmo","adjetivo",["tranquilo","sereno","sossegado","pacífico","quieto","plácido","manso","apaziguado"]],
+["nervoso","adjetivo",["agitado","ansioso","irritado","inquieto","tenso","estressado","intranquilo"]],
+["sujo","adjetivo",["imundo","encardido","nojento","manchado","sebento","emporcalhado"]],
+["limpo","adjetivo",["asseado","higiênico","puro","imaculado","impecável","cristalino"]],
+["quente","adjetivo",["cálido","ardente","escaldante","abrasador","fervente","tórrido"]],
+["frio","adjetivo",["gelado","gélido","glacial","congelante","frígido"]],
+["cheio","adjetivo",["repleto","lotado","abarrotado","transbordante","pleno","completo","saturado"]],
+["vazio","adjetivo",["oco","desocupado","deserto","esvaziado","vago","despovoado"]],
+["gentil","adjetivo",["educado","cortês","amável","delicado","atencioso","afável","cordial","polido"]],
+["rude","adjetivo",["grosseiro","ríspido","áspero","bruto","indelicado","mal-educado"]],
+["bobo","adjetivo",["tolo","ingênuo","ignorante","parvo","simplório","pateta","néscio"]],
+["tímido","adjetivo",["acanhado","envergonhado","retraído","introvertido","reservado","encabulado"]],
+["orgulhoso","adjetivo",["arrogante","soberbo","vaidoso","presunçoso","altivo","pretensioso","convencido"]],
+["generoso","adjetivo",["bondoso","altruísta","magnânimo","caridoso","benevolente","desprendido","pródigo"]],
+["doente","adjetivo",["enfermo","adoentado","indisposto","acamado","achacado"]],
+["perigoso","adjetivo",["arriscado","ameaçador","nocivo","temerário","inseguro","periclitante"]],
+["barato","adjetivo",["econômico","em conta","acessível","módico","popular"]],
+["feio","adjetivo",["horrendo","horroroso","desagradável","medonho","repulsivo","disforme","monstruoso"]],
+["comprar","verbo",["adquirir","obter","arrematar","levar","encomendar"]],
+["vender","verbo",["comercializar","negociar","revender","ofertar","passar adiante"]],
+["comer","verbo",["alimentar-se","devorar","ingerir","engolir","degustar","saborear","mastigar"]],
+["chorar","verbo",["lacrimejar","soluçar","prantear","lamentar","carpir","gemer"]],
+["rir","verbo",["sorrir","gargalhar","gracejar","achar graça","troçar","zombar"]],
+["gritar","verbo",["berrar","bradar","vociferar","clamar","urrar","esbravejar","vozear"]],
+["pegar","verbo",["agarrar","segurar","apanhar","capturar","empunhar","prender","tomar","colher"]],
+["quebrar","verbo",["partir","romper","estilhaçar","rachar","fraturar","despedaçar","fragmentar"]],
+["construir","verbo",["edificar","erguer","levantar","fabricar","erigir","montar","produzir","criar"]],
+["destruir","verbo",["demolir","arruinar","aniquilar","devastar","arrasar","desfazer","exterminar","assolar"]],
+["consertar","verbo",["reparar","arrumar","restaurar","remendar","reformar","corrigir","recuperar"]],
+["escolher","verbo",["selecionar","optar","eleger","preferir","adotar","decidir"]],
+["achar","verbo",["encontrar","descobrir","localizar","topar","detectar","deparar-se"]],
+["ganhar","verbo",["vencer","conquistar","obter","receber","lucrar","faturar","auferir"]],
+["aprender","verbo",["estudar","assimilar","absorver","apreender","dominar","memorizar","captar"]],
+["ensinar","verbo",["instruir","educar","lecionar","mostrar","treinar","orientar","doutrinar","capacitar"]],
+["lembrar","verbo",["recordar","relembrar","rememorar","evocar","memorar","reviver","recapitular"]],
+["esperar","verbo",["aguardar","ansiar","almejar","confiar","contar com"]],
+["parar","verbo",["cessar","interromper","deter","estacar","paralisar","suspender"]],
+["voltar","verbo",["retornar","regressar","tornar","revir","retroceder"]],
+["fugir","verbo",["escapar","evadir-se","escafeder-se","debandar","esquivar-se","desertar","escapulir"]],
+["esconder","verbo",["ocultar","encobrir","camuflar","disfarçar","dissimular","guardar","sonegar"]],
+["tristeza","substantivo",["melancolia","mágoa","pesar","aflição","desânimo","amargura","angústia","desolação"]],
+["amor","substantivo",["afeto","carinho","paixão","ternura","afeição","estima","apego"]],
+["guerra","substantivo",["batalha","conflito","combate","luta","confronto","peleja","contenda","hostilidade"]],
+["paz","substantivo",["calma","tranquilidade","sossego","serenidade","harmonia","concórdia","quietude"]],
+["problema","substantivo",["dificuldade","obstáculo","empecilho","impasse","complicação","entrave","pepino","apuro"]],
+["erro","substantivo",["engano","equívoco","falha","deslize","lapso","mancada","imprecisão"]],
+["ideia","substantivo",["pensamento","conceito","noção","sugestão","plano","opinião","intuição","concepção"]],
+["sonho","substantivo",["devaneio","fantasia","ilusão","utopia","ambição","desejo","quimera","visão"]],
+["desejo","substantivo",["vontade","anseio","ânsia","aspiração","cobiça","apetite","sede"]],
+["conversa","substantivo",["diálogo","papo","bate-papo","prosa","colóquio","conversação","palestra"]],
+["briga","substantivo",["discussão","desavença","confusão","rixa","contenda","querela","altercação","bate-boca"]],
+["festa","substantivo",["comemoração","celebração","baile","farra","confraternização","folia","recepção"]],
+["viagem","substantivo",["jornada","passeio","excursão","travessia","deslocamento","roteiro","périplo","expedição"]],
+["professor","substantivo",["mestre","docente","educador","instrutor","tutor","catedrático","preceptor"]],
+["inimigo","substantivo",["adversário","rival","oponente","antagonista","desafeto","algoz","contrário"]],
+["chefe","substantivo",["líder","comandante","patrão","gerente","diretor","superior","dirigente","mandachuva"]],
+["ladrão","substantivo",["gatuno","assaltante","larápio","meliante","bandido","ratoneiro","saqueador"]],
+["chuva","substantivo",["aguaceiro","temporal","toró","tempestade","garoa","pancada","precipitação","chuvisco"]],
+["vento","substantivo",["brisa","ventania","aragem","rajada","sopro","bafejo"]],
+["força","substantivo",["vigor","energia","potência","robustez","poder","vitalidade","ímpeto","resistência"]],
+["cuidado","substantivo",["atenção","zelo","cautela","prudência","precaução","capricho","esmero","desvelo"]],
+["segredo","substantivo",["mistério","sigilo","enigma","reserva","confidência","arcano"]],
+["vitória","substantivo",["triunfo","sucesso","conquista","êxito","glória","supremacia"]]
+].map(([w,t,s])=>({w,t,s}));
+
+/*LOGIC*/
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z\s-]/g,' ').replace(/-/g,' ').replace(/\s+/g,' ').trim();
+const limitFor=w=>Math.min(w.s.length+2,10);
+const ptsFor=(i,n)=>10+(n>1?Math.round(5*i/(n-1)):0);
+function evaluate(w,guesses){
+  const n=w.s.length,keys=w.s.map(norm),hitIdx=new Set(),hits=[],wrong=[];
+  guesses.forEach(g=>{const i=keys.indexOf(norm(g));
+    if(i>=0&&!hitIdx.has(i)){hitIdx.add(i);hits.push({g:w.s[i],i,pts:ptsFor(i,n)})}else wrong.push(g)});
+  const missed=w.s.map((s,i)=>({s,i,pts:ptsFor(i,n)})).filter(m=>!hitIdx.has(m.i));
+  const base=hits.reduce((a,h)=>a+h.pts,0),bonus=hits.length===n?30:0;
+  return {hits,wrong,missed,base,bonus,total:base+bonus,ratio:hits.length/n};
+}
+function ratingFor(r){
+  if(r>=1)return{stars:3,title:'Mestre das palavras!'};
+  if(r>=.7)return{stars:3,title:'Craque do vocabulário!'};
+  if(r>=.4)return{stars:2,title:'Mandou bem!'};
+  if(r>0)return{stars:1,title:'Bom começo!'};
+  return{stars:0,title:'Dessa vez não rolou'};
+}
+/*END*/
+
+const $=id=>document.getElementById(id);
+const COLORS=['--pink','--blue','--teal','--orange','--yellow'];
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let seen=[],cur=null,guesses=[],round=0,shown=0,total=0,best=0,done=false;
+try{best=+localStorage.getItem('caca-sinonimos-recorde')||0}catch(e){}
+try{seen=JSON.parse(localStorage.getItem('caca-sinonimos-vistas')||'[]').filter(w=>BANK.some(b=>b.w===w))}catch(e){seen=[]}
+
+/* Sorteia só entre palavras ainda não vistas (lembradas entre visitas). Quando todas já saíram, recomeça o ciclo. */
+function draw(){
+  let pool=BANK.filter(b=>!seen.includes(b.w));
+  if(!pool.length){seen=cur?[cur.w]:[];pool=BANK.filter(b=>!seen.includes(b.w))}
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  seen.push(pick.w);
+  try{localStorage.setItem('caca-sinonimos-vistas',JSON.stringify(seen))}catch(e){}
+  return pick;
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2200)}
+function stats(){$('stRound').textContent=round+1;$('stTotal').textContent=total;$('stBest').textContent=best}
+
+function renderSlots(){
+  const lim=limitFor(cur),box=$('slots');box.innerHTML='';
+  for(let i=0;i<lim;i++){
+    const d=document.createElement('div');
+    if(guesses[i]){
+      d.className='slot full';
+      const s=document.createElement('span');s.textContent=guesses[i];
+      const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Remover '+guesses[i]);
+      b.onclick=()=>{guesses.splice(i,1);renderSlots();$('inp').focus()};
+      d.append(s,b);
+    }else{d.className='slot';d.textContent=(i+1)}
+    box.append(d);
+  }
+  $('count').textContent=guesses.length+'/'+lim;
+  $('bar').style.width=(guesses.length/lim*100)+'%';
+  $('btnSwap').disabled=guesses.length>0;
+}
+
+function newRound(){
+  cur=draw();guesses=[];done=false;shown++;
+  document.documentElement.style.setProperty('--round-color','var('+COLORS[(shown-1)%COLORS.length]+')');
+  $('word').textContent=cur.w;$('kind').textContent=cur.t;
+  const w=$('word');w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');
+  const lim=limitFor(cur);
+  $('rules').innerHTML='<span>Gabarito com <b>'+cur.s.length+'</b> sinônimos</span><span>Você pode enviar até <b>'+lim+'</b></span>';
+  $('result').style.display='none';$('play').style.display='flex';
+  $('inp').value='';renderSlots();stats();
+  $('inp').focus({preventScroll:true});
+}
+
+function addFromInput(){
+  const raw=$('inp').value;$('inp').value='';
+  raw.split(',').map(s=>s.trim()).filter(Boolean).forEach(g=>{
+    const k=norm(g);
+    if(!k)return toast('Use apenas letras.');
+    if(k===norm(cur.w))return toast('Essa é a própria palavra da rodada.');
+    if(guesses.some(x=>norm(x)===k))return toast('Você já enviou "'+g+'".');
+    if(guesses.length>=limitFor(cur))return toast('Limite de '+limitFor(cur)+' palavras atingido. Remova uma para trocar.');
+    guesses.push(g.slice(0,30));
+  });
+  renderSlots();
+}
+
+function chips(el,list,cls,label){
+  el.innerHTML='';
+  if(!list.length){const p=document.createElement('p');p.className='empty';p.textContent=label;el.append(p);return}
+  list.forEach((x,k)=>{
+    const c=document.createElement('span');c.className='chip '+cls;c.style.setProperty('--d',(k*0.05)+'s');
+    c.textContent=x.t;
+    if(x.p){const e=document.createElement('em');e.textContent='+'+x.p;c.append(e)}
+    el.append(c);
+  });
+}
+
+function finish(){
+  if(done)return;done=true;round++;
+  addFromInput();
+  const r=evaluate(cur,guesses),rt=ratingFor(r.ratio);
+  total+=r.total;
+  if(total>best){best=total;try{localStorage.setItem('caca-sinonimos-recorde',best)}catch(e){}}
+  stats();
+  $('play').style.display='none';$('result').style.display='flex';
+  countUp($('roundScore'),r.total);
+  $('stars').textContent='★'.repeat(rt.stars)+'☆'.repeat(3-rt.stars);
+  $('verdict').textContent=rt.title;
+  $('detail').textContent=r.hits.length+' de '+cur.s.length+' sinônimos de "'+cur.w+'"'+(r.bonus?'. Bônus de gabarito completo: +'+r.bonus+'.':'.');
+  $('hitInfo').textContent=r.hits.length?'('+r.base+' pontos)':'';
+  chips($('hits'),r.hits.map(h=>({t:h.g,p:h.pts})),'hit','Nenhum desta vez.');
+  chips($('missed'),r.missed.map(m=>({t:m.s})),'miss','Você acertou todos!');
+  $('outGroup').style.display=r.wrong.length?'block':'none';
+  chips($('outs'),r.wrong.map(g=>({t:g})),'out','');
+  $('btnNext').focus({preventScroll:true});
+  $('game').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  if(r.ratio>=.7)confetti();
+}
+
+function countUp(el,to){
+  if(reduce||!to){el.textContent=to;return}
+  const t0=performance.now(),d=700;
+  (function step(t){const k=Math.min(1,(t-t0)/d);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(t0);
+}
+
+function confetti(){
+  if(reduce)return;
+  const cv=$('fx'),ctx=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#ff4f9a','#ffd23f','#14c8ab','#3a86ff','#ff8a3d'];
+  const ps=Array.from({length:110},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.4,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:6+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*5|0]}));
+  let f=0;
+  (function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()});
+    if(++f<170)requestAnimationFrame(loop);else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+$('btnAdd').onclick=()=>{addFromInput();$('inp').focus()};
+$('inp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addFromInput()}});
+$('btnClear').onclick=()=>{guesses=[];renderSlots();$('inp').focus()};
+$('btnFinish').onclick=finish;
+$('btnNext').onclick=newRound;
+$('btnSwap').onclick=()=>{if(!guesses.length)newRound()};
+$('bankCount').textContent=BANK.length;
+newRound();
+</script>
+</body>
+</html>
